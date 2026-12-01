@@ -76,6 +76,9 @@ class AlexaSkillController extends Controller
 
         Cache::put($key, $playlist, 86400);
 
+        $token = substr(md5($file), 0, 16);
+        $title = $this->readAudioMetadata($file);
+
         return response()->json([
             'version' => '1.0',
             'response' => [
@@ -86,8 +89,11 @@ class AlexaSkillController extends Controller
                         'audioItem' => [
                             'stream' => [
                                 'url' => config('app.url').'/audio/'.rawurlencode(basename($file)),
-                                'token' => substr(md5($file), 0, 16),
+                                'token' => $token,
                                 'offsetInMilliseconds' => 0,
+                            ],
+                            'metadata' => [
+                                'title' => $title,
                             ],
                         ],
                     ],
@@ -112,6 +118,9 @@ class AlexaSkillController extends Controller
         $file = array_shift($playlist);
         Cache::put($key, $playlist, 86400);
 
+        $token = substr(md5($file), 0, 16);
+        $title = $this->readAudioMetadata($file);
+
         return response()->json([
             'version' => '1.0',
             'response' => [
@@ -122,9 +131,12 @@ class AlexaSkillController extends Controller
                         'audioItem' => [
                             'stream' => [
                                 'url' => config('app.url').'/audio/'.rawurlencode(basename($file)),
-                                'token' => substr(md5($file), 0, 16),
+                                'token' => $token,
                                 'offsetInMilliseconds' => 0,
                                 'expectedPreviousToken' => $data['request']['token'] ?? null,
+                            ],
+                            'metadata' => [
+                                'title' => $title,
                             ],
                         ],
                     ],
@@ -147,4 +159,26 @@ class AlexaSkillController extends Controller
     private function logSystemException(array $data): JsonResponse { Log::error('Alexa system exception', ['data' => $data]); return $this->buildEmptyResponse(); }
 
     private function logPlaybackFailure(array $data): JsonResponse { Log::error('Alexa playback failed', ['data' => $data]); return $this->buildEmptyResponse(); }
+
+    private function readAudioMetadata(string $file): string
+    {
+        $title = pathinfo($file, PATHINFO_FILENAME);
+
+        try {
+            $getID3 = new \getID3;
+            $info = $getID3->analyze($file);
+
+            $tagTitle = $info['tags']['id3v2']['title'][0]
+                ?? $info['tags']['id3v1']['title'][0]
+                ?? null;
+
+            if (is_string($tagTitle) && trim($tagTitle) !== '') {
+                $title = $tagTitle;
+            }
+        } catch (\Throwable) {
+            // Fall back to the file name when the file cannot be analyzed.
+        }
+
+        return trim(preg_replace('/\s+/', ' ', $title));
+    }
 }
