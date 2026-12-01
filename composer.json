@@ -1,0 +1,22 @@
+{
+    "name": "rboschin/music-dir",
+    "description": "Alexa Skill for Audio Streaming",
+    "autoload": {
+        "psr-4": {
+            "Rbosc\\MusicDir\\": "src/"
+        }
+    },
+    "require": {
+        "php": "^7.4",
+        "illuminate/support": "^8.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9"
+    },
+    "authors": [
+        {
+            "name": "Roberto",
+            "email": "roberto@example.com"
+        }
+    ]
+}
